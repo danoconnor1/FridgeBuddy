@@ -1,5 +1,5 @@
 function useFridgeBuddy() {
-    const { useState, useEffect, useMemo } = React;
+    const { useState, useEffect, useMemo, useRef } = React;
     const FB = window.FB;
     const {
         CATEGORIES, loadCatalogItems, formatCategory, isSeasoningCategory,
@@ -217,7 +217,49 @@ function useFridgeBuddy() {
     });
 
     const groupedCatalogItems = groupItemsByCategory(filteredCatalogItems, getCatalogItemCategory);
-    const fridgeItemGroups = buildFridgeItemGroups(filteredFridgeItems, fridgeSort, catalogItems, getFridgeItemCategory);
+    const liveFridgeItemGroups = buildFridgeItemGroups(filteredFridgeItems, fridgeSort, catalogItems, getFridgeItemCategory);
+
+    // While the user is rapidly clicking status buttons, keep cards where they are so the
+    // next click doesn't land on a different item. Re-sort once they pause.
+    const [fridgeOrderHeld, setFridgeOrderHeld] = useState(false);
+    const fridgeOrderHoldTimer = useRef(null);
+    const fridgeLayoutRef = useRef(null);
+    const holdFridgeOrder = () => {
+        setFridgeOrderHeld(true);
+        if (fridgeOrderHoldTimer.current) clearTimeout(fridgeOrderHoldTimer.current);
+        fridgeOrderHoldTimer.current = setTimeout(() => {
+            fridgeOrderHoldTimer.current = null;
+            setFridgeOrderHeld(false);
+        }, 1500);
+    };
+    useEffect(() => () => {
+        if (fridgeOrderHoldTimer.current) clearTimeout(fridgeOrderHoldTimer.current);
+    }, []);
+
+    const fridgeLayoutKey = [
+        fridgeSort,
+        fridgeSearch,
+        filteredFridgeItems.map(item => String(item.id)).sort().join(',')
+    ].join('|');
+    const frozenFridgeLayout = fridgeLayoutRef.current;
+    let fridgeItemGroups = liveFridgeItemGroups;
+    if (fridgeOrderHeld && frozenFridgeLayout && frozenFridgeLayout.key === fridgeLayoutKey) {
+        const itemsById = new Map(filteredFridgeItems.map(item => [String(item.id), item]));
+        fridgeItemGroups = frozenFridgeLayout.groups.map(group => ({
+            key: group.key,
+            label: group.label,
+            items: group.ids.map(id => itemsById.get(id)).filter(Boolean)
+        }));
+    } else {
+        fridgeLayoutRef.current = {
+            key: fridgeLayoutKey,
+            groups: liveFridgeItemGroups.map(group => ({
+                key: group.key,
+                label: group.label,
+                ids: group.items.map(item => String(item.id))
+            }))
+        };
+    }
     const editingFridgeItem = editFridgeItemId != null
         ? items.find(item => matchesFridgeItemId(item, editFridgeItemId)) ?? null
         : null;
@@ -1337,6 +1379,7 @@ function useFridgeBuddy() {
     });
 
     const lowerFridgeItemSeasoningStatus = (itemId) => {
+        holdFridgeOrder();
         setItems(prev => {
             let updated = false;
             return prev.map(item => {
@@ -1348,6 +1391,7 @@ function useFridgeBuddy() {
     };
 
     const cycleFridgeItemExpiration = (itemId) => {
+        holdFridgeOrder();
         setItems(prev => {
             let updated = false;
             return prev.map(item => {
