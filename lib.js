@@ -207,16 +207,7 @@
             }));
         },
         loadCatalogItems() {
-            const saved = localStorage.getItem('fridgeCatalog');
-            if (!saved) return window.FB.createDefaultCatalogItems();
-
-            let parsed;
-            try {
-                parsed = JSON.parse(saved);
-            } catch {
-                return window.FB.createDefaultCatalogItems();
-            }
-
+            const parsed = window.FBStorage.load('catalog');
             if (!Array.isArray(parsed) || parsed.length === 0) {
                 return window.FB.createDefaultCatalogItems();
             }
@@ -532,9 +523,10 @@
             const item = sortedByUrgency[0];
             const days = window.FB.getDaysUntilExpiry(item.expiry);
             let statusColor = 'var(--fill-success)';
-            let statusText = days > 3 ? 'Fresh' : days <= 0 ? 'Expired' : 'Expiring soon';
-            if (days <= 0) statusColor = 'var(--fill-danger)';
-            else if (days <= 3) statusColor = 'var(--fill-warning)';
+            const expirationStatus = window.FB.getFridgeExpirationStatusFromDays(days);
+            const statusText = expirationStatus === 'fresh' ? 'Fresh' : expirationStatus === 'expired' ? 'Expired' : 'Expiring soon';
+            if (expirationStatus === 'expired') statusColor = 'var(--fill-danger)';
+            else if (expirationStatus === 'expiring-soon') statusColor = 'var(--fill-warning)';
 
             return {
                 isSeasoning: false,
@@ -1227,17 +1219,11 @@
             return null;
         },
         loadCustomExpenseCategories() {
-            try {
-                const saved = localStorage.getItem('fridgeCustomExpenseCategories');
-                if (!saved) return [];
-                const parsed = JSON.parse(saved);
-                return Array.isArray(parsed) ? parsed : [];
-            } catch {
-                return [];
-            }
+            const parsed = window.FBStorage.load('customExpenseCategories');
+            return Array.isArray(parsed) ? parsed : [];
         },
         saveCustomExpenseCategories(categories) {
-            localStorage.setItem('fridgeCustomExpenseCategories', JSON.stringify(categories));
+            window.FBStorage.save('customExpenseCategories', categories);
         },
         FRIDGE_EXPORT_VERSION: 1,
         buildFridgeExportBundle(snapshot) {

@@ -9,9 +9,10 @@
     <meta name="theme-color" content="#ffffff" id="theme-color-meta">
     <title>Fridge Buddy</title>
     <script src="lib.js"></script>
+    <script src="storage.js"></script>
     <script>
         (function () {
-            var theme = window.FB.normalizeFridgeTheme(localStorage.getItem('fridgeTheme'));
+            var theme = window.FB.normalizeFridgeTheme(window.FBStorage.loadPref('theme'));
             document.documentElement.setAttribute('data-theme', theme);
             var meta = document.getElementById('theme-color-meta');
             if (meta) meta.setAttribute('content', window.FB.getFridgeThemeColor(theme));

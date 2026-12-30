@@ -12,6 +12,7 @@ Zero-build GitHub Pages app. Scripts load in order via `index.html`.
 | File | Purpose |
 |------|---------|
 | `lib.js` | Pure helpers: catalog, fridge availability, dates, ingredient math |
+| `storage.js` | Persistence adapter (`window.FBStorage`): household collections vs per-device prefs. Only file that touches `localStorage` |
 | `ui-styles.js` | Shared inline style objects (`window.FB_STYLES`) |
 | `useFridgeBuddy.js` | All React state, effects, handlers (`window.useFridgeBuddy`) |
 | `app.jsx` | Thin shell: tab bar, wires hook to components (~150 lines) |

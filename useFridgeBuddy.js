@@ -27,31 +27,19 @@ function useFridgeBuddy() {
         generateId, fridgeItemIdMatches, ensureUniqueFridgeItemIds
     } = FB;
 
+    const storage = window.FBStorage;
+    const loadList = (collection) => {
+        const saved = storage.load(collection);
+        return Array.isArray(saved) ? saved : [];
+    };
+
     const matchesFridgeItemId = (item, itemId) => fridgeItemIdMatches(item, itemId);
 
     const [catalogItems, setCatalogItems] = useState(() => loadCatalogItems());
-    const [items, setItems] = useState(() => {
-        const saved = localStorage.getItem('fridgeItems');
-        if (!saved) return [];
-        try {
-            return ensureUniqueFridgeItemIds(JSON.parse(saved));
-        } catch {
-            return [];
-        }
-    });
-    const [recipes, setRecipes] = useState(() => {
-        const saved = localStorage.getItem('fridgeRecipes');
-        return saved ? JSON.parse(saved) : [];
-    });
-    const [meals, setMeals] = useState(() => {
-        const saved = localStorage.getItem('fridgeMeals');
-        return saved ? JSON.parse(saved) : [];
-    });
-    const [expenses, setExpenses] = useState(() => {
-        const saved = localStorage.getItem('fridgeExpenses');
-        if (!saved) return [];
-        return JSON.parse(saved).map(normalizeStoredExpense);
-    });
+    const [items, setItems] = useState(() => ensureUniqueFridgeItemIds(loadList('items')));
+    const [recipes, setRecipes] = useState(() => loadList('recipes'));
+    const [meals, setMeals] = useState(() => loadList('meals'));
+    const [expenses, setExpenses] = useState(() => loadList('expenses').map(normalizeStoredExpense));
     const [catalogName, setCatalogName] = useState('');
     const [catalogCategory, setCatalogCategory] = useState('meat');
     const [catalogDefaultUnit, setCatalogDefaultUnit] = useState('piece');
@@ -79,7 +67,7 @@ function useFridgeBuddy() {
     const [editRecipeCaloriesTouched, setEditRecipeCaloriesTouched] = useState(false);
     const VALID_TABS = new Set(['home', 'allItems', 'fridge', 'recipes', 'meals', 'money']);
     const [activeTab, setActiveTab] = useState(() => {
-        const saved = localStorage.getItem('fridgeActiveTab');
+        const saved = storage.loadPref('activeTab');
         return saved && VALID_TABS.has(saved) ? saved : 'home';
     });
     const [groceryStoreSearch, setGroceryStoreSearch] = useState('');
@@ -97,32 +85,18 @@ function useFridgeBuddy() {
     const [agentPromptCopied, setAgentPromptCopied] = useState(false);
     const [fridgeImportError, setFridgeImportError] = useState('');
     const [fridgeImportSuccess, setFridgeImportSuccess] = useState(false);
-    const [manualGroceryListItems, setManualGroceryListItems] = useState(() => {
-        const saved = localStorage.getItem('fridgeGroceryList');
-        return saved ? JSON.parse(saved) : [];
-    });
-    const [dismissedGroceryListIds, setDismissedGroceryListIds] = useState(() => {
-        const saved = localStorage.getItem('fridgeDismissedGroceryList');
-        return saved ? JSON.parse(saved) : [];
-    });
+    const [manualGroceryListItems, setManualGroceryListItems] = useState(() => loadList('groceryList'));
+    const [dismissedGroceryListIds, setDismissedGroceryListIds] = useState(() => loadList('dismissedGroceryList'));
     const [sessionRandomGroceryItems, setSessionRandomGroceryItems] = useState(() => {
         const catalog = loadCatalogItems();
-        const manual = (() => {
-            try {
-                const saved = localStorage.getItem('fridgeGroceryList');
-                return saved ? JSON.parse(saved) : [];
-            } catch {
-                return [];
-            }
-        })();
-        const excludedNames = manual.map(item => item.name);
+        const excludedNames = loadList('groceryList').map(item => item.name);
         return FB.generateSessionRandomGroceryItems(catalog, excludedNames, 3, Date.now());
     });
     const [groceryListDraftItems, setGroceryListDraftItems] = useState([]);
     const [groceryListRecipeId, setGroceryListRecipeId] = useState('');
     const [theme, setTheme] = useState(() =>
         FB.normalizeFridgeTheme(
-            document.documentElement.getAttribute('data-theme') || localStorage.getItem('fridgeTheme')
+            document.documentElement.getAttribute('data-theme') || storage.loadPref('theme')
         )
     );
     const [recipeImportPaste, setRecipeImportPaste] = useState('');
@@ -303,19 +277,19 @@ function useFridgeBuddy() {
     }, [editDraftIngredients, catalogItems, editRecipeCaloriesTouched, editingRecipeId]);
 
     useEffect(() => {
-        localStorage.setItem('fridgeCatalog', JSON.stringify(catalogItems));
+        storage.save('catalog', catalogItems);
     }, [catalogItems]);
     useEffect(() => {
-        localStorage.setItem('fridgeItems', JSON.stringify(items));
+        storage.save('items', items);
     }, [items]);
     useEffect(() => {
-        localStorage.setItem('fridgeRecipes', JSON.stringify(recipes));
+        storage.save('recipes', recipes);
     }, [recipes]);
     useEffect(() => {
-        localStorage.setItem('fridgeMeals', JSON.stringify(meals));
+        storage.save('meals', meals);
     }, [meals]);
     useEffect(() => {
-        localStorage.setItem('fridgeExpenses', JSON.stringify(expenses));
+        storage.save('expenses', expenses);
     }, [expenses]);
     useEffect(() => {
         saveCustomExpenseCategories(customExpenseCategories);
@@ -361,17 +335,17 @@ function useFridgeBuddy() {
         return () => clearTimeout(timer);
     }, [expenseImportSuccess]);
     useEffect(() => {
-        localStorage.setItem('fridgeGroceryList', JSON.stringify(manualGroceryListItems));
+        storage.save('groceryList', manualGroceryListItems);
     }, [manualGroceryListItems]);
     useEffect(() => {
-        localStorage.setItem('fridgeDismissedGroceryList', JSON.stringify(dismissedGroceryListIds));
+        storage.save('dismissedGroceryList', dismissedGroceryListIds);
     }, [dismissedGroceryListIds]);
     useEffect(() => {
-        localStorage.setItem('fridgeActiveTab', activeTab);
+        storage.savePref('activeTab', activeTab);
     }, [activeTab]);
     useEffect(() => {
         document.documentElement.setAttribute('data-theme', theme);
-        localStorage.setItem('fridgeTheme', theme);
+        storage.savePref('theme', theme);
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', FB.getFridgeThemeColor(theme));
         requestAnimationFrame(() => FB.updateThemeFavicon());

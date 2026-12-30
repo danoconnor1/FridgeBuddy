@@ -13,7 +13,7 @@ function FridgeTab({
         formatExpiresIn, formatSeasoningStatus, getDaysUntilExpiry, normalizeSeasoningStatus,
         getSeasoningStatusColor, getItemQuantityDisplay, getFridgeTrackingMode,
         estimateFridgeItemCalories, formatCalories, isFoodCategory,
-        canCycleFridgeItemExpiration
+        canCycleFridgeItemExpiration, getFridgeExpirationStatusFromDays
     } = window.FB;
     const { ImportHaulSection, SectionHeroHeader, AddPanelModal } = window.FBComponents;
     const [addPanelOpen, setAddPanelOpen] = useState(false);
@@ -43,9 +43,11 @@ function FridgeTab({
             statusColor = getSeasoningStatusColor(item.seasoningStatus);
             statusText = formatSeasoningStatus(item.seasoningStatus);
         } else if (days != null) {
-            statusText = days > 3 ? 'Fresh' : days <= 0 ? 'Expired' : 'Expiring soon';
-            if (days <= 0) statusColor = 'var(--fill-danger)';
-            else if (days <= 3) statusColor = 'var(--fill-warning)';
+            // Same thresholds as lib.js (getFridgeExpirationStatusFromDays): expiring today is "Expiring soon".
+            const expirationStatus = getFridgeExpirationStatusFromDays(days);
+            statusText = expirationStatus === 'fresh' ? 'Fresh' : expirationStatus === 'expired' ? 'Expired' : 'Expiring soon';
+            if (expirationStatus === 'expired') statusColor = 'var(--fill-danger)';
+            else if (expirationStatus === 'expiring-soon') statusColor = 'var(--fill-warning)';
         }
 
         const capacityStatus = normalizeSeasoningStatus(item.seasoningStatus);
