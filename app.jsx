@@ -5,7 +5,7 @@ function FridgeBuddy() {
         AddCatalogModal, EditCatalogModal, EditRecipeModal, RecipeViewModal, RecipeAddToFridgeModal,
         DuplicateFridgeConfirmModal, ImportUnmatchedConfirmModal, AddLeftoverModal,
         EditFridgeItemModal, EmptyFridgeConfirmModal, AddExpenseCategoryModal, DeleteExpenseCategoryModal,
-        EditExpenseModal, FridgeBuddyMascot
+        EditExpenseModal, FridgeBuddyMascot, AccountButton
     } = window.FBComponents;
     const [themeMenuOpen, setThemeMenuOpen] = React.useState(false);
     const themeMenuRef = React.useRef(null);
@@ -71,6 +71,7 @@ function FridgeBuddy() {
                         <h1 className="app-header-title">Fridge Buddy</h1>
                     </div>
                     <div className="app-header-actions">
+                        <AccountButton />
                         {fb.isClassicTheme && (
                             <button
                                 type="button"
@@ -518,6 +519,7 @@ function FridgeBuddy() {
             {fb.emptyFridgeConfirmOpen && (
                 <EmptyFridgeConfirmModal
                     itemCount={fb.items.length}
+                    shared={window.FBStorage.isLinked()}
                     onCancel={fb.cancelEmptyFridge}
                     onConfirm={fb.confirmEmptyFridge}
                 />

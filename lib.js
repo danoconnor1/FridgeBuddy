@@ -208,6 +208,9 @@
         },
         loadCatalogItems() {
             const parsed = window.FBStorage.load('catalog');
+            // In a household the shared catalog is the source of truth. Re-adding or rewriting
+            // default items here would push those changes to every member.
+            if (window.FBStorage.isLinked()) return parsed || [];
             if (!Array.isArray(parsed) || parsed.length === 0) {
                 return window.FB.createDefaultCatalogItems();
             }

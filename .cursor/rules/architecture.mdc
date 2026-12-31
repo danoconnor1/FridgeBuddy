@@ -12,7 +12,11 @@ Zero-build GitHub Pages app. Scripts load in order via `index.html`.
 | File | Purpose |
 |------|---------|
 | `lib.js` | Pure helpers: catalog, fridge availability, dates, ingredient math |
-| `storage.js` | Persistence adapter (`window.FBStorage`): household collections vs per-device prefs. Only file that touches `localStorage` |
+| `storage.js` | Persistence adapter (`window.FBStorage`): household collections vs per-device prefs, sync bookkeeping, change subscriptions. Only file that touches `localStorage` |
+| `sync-core.js` | Pure sync logic (`window.FBSyncCore`): diff, merge, apply. Tested with `node --test` |
+| `sync.js` | Supabase auth, household actions, pull/push/realtime (`window.FBSync`) |
+| `supabase-config.js` | Supabase URL and publishable key, dev/prod by hostname. Sync is off while empty |
+| `supabase/schema.sql` | Database tables, access rules and functions; re-runnable |
 | `ui-styles.js` | Shared inline style objects (`window.FB_STYLES`) |
 | `useFridgeBuddy.js` | All React state, effects, handlers (`window.useFridgeBuddy`) |
 | `app.jsx` | Thin shell: tab bar, wires hook to components (~150 lines) |
@@ -27,5 +31,7 @@ Zero-build GitHub Pages app. Scripts load in order via `index.html`.
 | `components/AddCatalogModal.jsx` | Add grocery item modal |
 | `components/EditCatalogModal.jsx` | Edit grocery item modal |
 | `components/EditRecipeModal.jsx` | Edit recipe modal |
+| `components/AccountModal.jsx` | Header account button; sign-in, create/join/invite/leave |
+| `tests/` | Unit tests for `sync-core.js` and `storage.js` |
 
 Components register on `window.FBComponents`. Prefer editing the smallest file that owns the feature.

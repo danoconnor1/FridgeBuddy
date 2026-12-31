@@ -340,6 +340,27 @@ function useFridgeBuddy() {
     useEffect(() => {
         storage.save('dismissedGroceryList', dismissedGroceryListIds);
     }, [dismissedGroceryListIds]);
+    // Changes made elsewhere (another household member or device, or another tab).
+    // Declared after the save effects, so local data is cached before the first sync.
+    useEffect(() => {
+        const setters = {
+            catalog: setCatalogItems,
+            items: setItems,
+            recipes: setRecipes,
+            meals: setMeals,
+            expenses: setExpenses,
+            groceryList: setManualGroceryListItems,
+            dismissedGroceryList: setDismissedGroceryListIds,
+            customExpenseCategories: setCustomExpenseCategories
+        };
+        const unsubscribe = Object.entries(setters).map(([collection, setList]) => (
+            storage.subscribe(collection, changes => {
+                setList(prev => window.FBSyncCore.applyChanges(prev, changes));
+            })
+        ));
+        window.FBSync.start();
+        return () => unsubscribe.forEach(stop => stop());
+    }, []);
     useEffect(() => {
         storage.savePref('activeTab', activeTab);
     }, [activeTab]);
@@ -567,8 +588,9 @@ function useFridgeBuddy() {
             return;
         }
 
+        const scope = window.FBStorage.isLinked() ? 'for everyone in your household' : 'on this device';
         const confirmed = window.confirm(
-            'Import will replace your grocery store, fridge, recipes, meals, expenses, and grocery list on this device. Continue?'
+            `Import will replace your grocery store, fridge, recipes, meals, expenses, and grocery list ${scope}. Continue?`
         );
         if (!confirmed) return;
 
